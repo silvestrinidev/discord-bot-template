@@ -14,12 +14,12 @@
     "main": "index.js",
     "type": "module",
     "scripts": {
-        "build": "pnpm lint && rimraf dist && pnpm exec swc src -d dist --strip-leading-paths",
+        "build": "bun run lint && rimraf dist && bun x swc src -d dist --strip-leading-paths",
         "tscompile": "tsc --build tsconfig.json",
         "lint": "biome check .",
         "lint:fix": "biome check --write .",
         "start": "node --es-module-specifier-resolution=node -r dotenv/config . | pino-pretty -t \"SYS:yyyy-MM-dd HH:mm:ss\"",
-        "dev": "pnpm build && pnpm start"
+        "dev": "bun run build && bun run start"
     },
     "engines": {
         "node": ">=22.12.0",
