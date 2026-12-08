@@ -1,0 +1,131 @@
+import { Buffer } from "node:buffer";
+import { execSync } from "node:child_process";
+import nodePath from "node:path";
+import process from "node:process";
+import { ChannelType } from "discord.js";
+import { type DiscordBot } from "../../structures/DiscordBot.js";
+
+const UNKNOWN_COMMIT_HASH = "???";
+
+export class ClientUtils {
+    public constructor(public readonly client: DiscordBot) {}
+
+    public requiredVoters(memberAmount: number): number {
+        return Math.round(memberAmount / 2);
+    }
+
+    public decode(string: string): string {
+        return Buffer.from(string, "base64").toString("ascii");
+    }
+
+    public async getUserCount(): Promise<number> {
+        let arr: string[] = [];
+
+        if (this.client.shard) {
+            const shardUsers = await this.client.shard.broadcastEval((c) =>
+                c.users.cache.map((x) => x.id),
+            );
+
+            for (const users of shardUsers) {
+                if (users instanceof Error || !Array.isArray(users)) {
+                    continue;
+                }
+                arr = [...arr, ...users];
+            }
+        } else {
+            arr = this.client.users.cache.map((x) => x.id);
+        }
+
+        return arr.filter((x, i) => arr.indexOf(x) === i).length;
+    }
+
+    public async getChannelCount(textOnly = false, voiceOnly = false): Promise<number> {
+        let arr: string[] = [];
+
+        if (this.client.shard) {
+            const shardChannels = await this.client.shard.broadcastEval(
+                (c, ty) =>
+                    c.channels.cache
+                        .filter((ch) => {
+                            if (ty.textOnly) {
+                                return (
+                                    ch.type === ty.types.GuildText ||
+                                    ch.type === ty.types.PublicThread ||
+                                    ch.type === ty.types.PrivateThread
+                                );
+                            }
+                            if (ty.voiceOnly) {
+                                return ch.type === ty.types.GuildVoice;
+                            }
+
+                            return true;
+                        })
+                        .map((ch) => ch.id),
+                {
+                    context: { textOnly, voiceOnly, types: ChannelType },
+                },
+            );
+
+            for (const channels of shardChannels) {
+                if (channels instanceof Error || !Array.isArray(channels)) {
+                    continue;
+                }
+                arr = [...arr, ...channels];
+            }
+        } else {
+            arr = this.client.channels.cache
+                .filter((ch) => {
+                    if (textOnly) {
+                        return (
+                            ch.type === ChannelType.GuildText ||
+                            ch.type === ChannelType.PublicThread ||
+                            ch.type === ChannelType.PrivateThread
+                        );
+                    }
+                    if (voiceOnly) {
+                        return ch.type === ChannelType.GuildVoice;
+                    }
+
+                    return true;
+                })
+                .map((ch) => ch.id);
+        }
+
+        return arr.filter((x, i) => arr.indexOf(x) === i).length;
+    }
+
+    public async getGuildCount(): Promise<number> {
+        if (this.client.shard) {
+            const guilds = await this.client.shard.broadcastEval((c) => c.guilds.cache.size);
+
+            return guilds
+                .filter((g): g is number => typeof g === "number")
+                .reduce((prev, curr) => prev + curr, 0);
+        }
+
+        return this.client.guilds.cache.size;
+    }
+
+    public async import<T>(path: string, ...args: any[]): Promise<T | undefined> {
+        const file = await import(path).then(
+            (mod) =>
+                (mod as Record<string, (new (...argument: any[]) => T) | undefined>)[
+                    nodePath.parse(path).name
+                ],
+        );
+        return file ? new file(...(args as unknown[])) : undefined;
+    }
+
+    public getCommitHash(ref: string, short = true): string {
+        const fromEnv = process.env.COMMIT_SHA;
+        if (fromEnv) {
+            return short ? fromEnv.slice(0, 7) : fromEnv;
+        }
+        try {
+            const res = execSync(`git rev-parse${short ? " --short" : ""} ${ref}`);
+            return res.toString().trim();
+        } catch {
+            return UNKNOWN_COMMIT_HASH;
+        }
+    }
+}

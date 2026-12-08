@@ -1,0 +1,38 @@
+{
+    "commands": {
+        "general": {
+            "ping": {
+                "description": "Mostra o ping atual do bot",
+                "footerString": "Latência de: {user}"
+            }
+        }
+    },
+    "events": {
+      "channelUpdate": {
+          "connectionReconfigured": "Connection successfully re-configured.",
+          "reconfigureConnection": "Voice channel region changed, re-configuring connection...",
+          "unableReconfigureConnection": "Unable to re-configure connection, the queue has been deleted."
+      },
+        "createInteraction": {
+            "message1": "Desculpe, mas essa interação é somente para <@{user}> e a moderação do servidor.",
+            "devOnly": "Comando somente para desenvolvedores.",
+            "wrongBot": "Este comando deve ser executado no {botMention} como o bot principal para este servidor.",
+            "primaryBotFallback": "o bot principal"
+        },
+        "createMessage": "Olá {author}, prefixo: {prefix}",
+        "cmdLoading": "Carregando..."
+    },
+    "reusable": {
+        "invalidUsage": "Uso inválido, por favor use {prefix} {name} para mais informações.",
+        "pageFooter": "Página {actual} de {total}",
+        "lyricsSource": "Fonte: {source}",
+        "enabled": "Ativado",
+        "disabled": "Desativado"
+    },
+    "utils": {
+        "commonUtil": {
+            "botMissingChannelPerms": "Faltam as seguintes permissões em {channel}: {permissions}"
+        },
+        "cooldownMessage": "{author}, por favor espere {timeleft} para fazer isso."
+    }
+}
